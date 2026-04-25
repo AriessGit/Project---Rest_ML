@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RunML — ML Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --surface: #111520;
+      --surface2: #161c2d;
+      --border: #1e2a45;
+      --accent: #3b82f6;
+      --accent2: #60a5fa;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    #particles-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 64px;
+      background: rgba(10,13,20,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: 1.25rem;
+      color: var(--accent2); text-decoration: none;
+      letter-spacing: -0.5px;
+    }
+    .nav-logo span { color: var(--text-muted); font-weight: 400; }
+
+    .nav-links { display: flex; gap: 0.5rem; }
+    .nav-link {
+      font-family: 'DM Mono', monospace; font-size: 0.75rem;
+      padding: 0.4rem 1rem; border-radius: 6px;
+      text-decoration: none; color: var(--text-muted);
+      border: 1px solid transparent; transition: all 0.2s;
+    }
+    .nav-link:hover { color: var(--text); border-color: var(--border); }
+    .nav-link.active { color: var(--accent2); border-color: var(--accent); background: rgba(59,130,246,0.08); }
+
+    .login-status {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.72rem; color: var(--text-muted);
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-dot.online { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .status-dot.offline { background: var(--text-muted); }
+
+    /* LAYOUT */
+    .container {
+      position: relative; z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+
+    .page-header {
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-tag { font-size: 0.65rem; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 0.75rem; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--text); line-height: 1; }
+    .page-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+    /* AUTH WALL */
+    #authWall {
+      display: none;
+      background: var(--surface);
+      border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 14px;
+      padding: 3rem;
+      text-align: center;
+      max-width: 480px;
+      margin: 4rem auto;
+    }
+
+    .auth-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .auth-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .auth-sub { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.6; }
+
+    /* INLINE LOGIN */
+    .inline-form { display: flex; flex-direction: column; gap: 0.75rem; }
+    label { display: block; font-size: 0.7rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.35rem; }
+    input, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.875rem;
+      color: var(--text);
+      font-family: 'DM Mono', monospace; font-size: 0.82rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+    }
+    input::placeholder, textarea::placeholder { color: var(--text-muted); }
+    textarea { resize: vertical; min-height: 70px; }
+
+    /* CARDS */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; transition: border-color 0.2s; }
+    .card:hover { border-color: #2a3a5e; }
+
+    .card-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+    .card-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+    .card-icon.blue { background: rgba(59,130,246,0.15); }
+    .card-icon.purple { background: rgba(139,92,246,0.15); }
+    .card-icon.green { background: rgba(34,197,94,0.12); }
+    .card-icon.orange { background: rgba(249,115,22,0.12); }
+
+    .card-title { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--text); }
+    .card-sub { font-size: 0.72rem; color: var(--text-muted); }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      padding: 0.6rem 1.25rem; border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: 0.78rem; font-weight: 500;
+      cursor: pointer; border: none; transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; margin-top: 0.25rem; }
+    .btn-primary:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-green { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); width: 100%; margin-top: 0.25rem; }
+    .btn-green:hover { background: rgba(34,197,94,0.25); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* SPINNER */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* RESULT BOX */
+    .result-box {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      white-space: pre-line;
+      display: none;
+      border: 1px solid;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .result-box.success { background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.2); color: #4ade80; }
+    .result-box.error { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.2); color: #f87171; }
+
+    /* PREDICTION DISPLAY */
+    .prediction-result {
+      margin-top: 1rem;
+      padding: 1.5rem;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.1), rgba(139,92,246,0.08));
+      border: 1px solid rgba(59,130,246,0.2);
+      text-align: center;
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+    .prediction-label { font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; }
+    .prediction-value { font-family: 'Syne', sans-serif; font-size: 2.5rem; font-weight: 800; color: var(--accent2); line-height: 1; }
+    .prediction-unit { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; }
+    .prediction-remaining { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+
+    /* USER INFO BAR */
+    #userInfoBar {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1.25rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .user-info-left { display: flex; align-items: center; gap: 0.75rem; }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 700; color: #fff;
+      font-family: 'Syne', sans-serif;
+    }
+    .user-name-display { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+    .user-meta { font-size: 0.7rem; color: var(--text-muted); }
+    .btn-signout {
+      font-family: 'DM Mono', monospace; font-size: 0.72rem;
+      padding: 0.35rem 0.85rem; border-radius: 6px;
+      background: rgba(239,68,68,0.08); color: #f87171;
+      border: 1px solid rgba(239,68,68,0.2); cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-signout:hover { background: rgba(239,68,68,0.15); }
+
+    /* HINTS */
+    .hint {
+      font-size: 0.68rem; color: var(--text-muted);
+      margin-top: 0.3rem; line-height: 1.5;
+    }
+
+    /* DIVIDER */
+    .divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+    /* STEP BADGE */
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: #fff;
+      font-size: 0.65rem; font-weight: 700;
+      margin-right: 0.25rem;
+    }
+
+    /* TOAST */
+    #toast-container {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem;
+    }
+    .toast {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.75rem 1.1rem; border-radius: 10px;
+      font-size: 0.78rem; min-width: 260px;
+      backdrop-filter: blur(12px);
+      animation: slideIn 0.3s ease; border: 1px solid;
+    }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast.success { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.3); color: #4ade80; }
+    .toast.error { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.3); color: #f87171; }
+    .toast.info { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.3); color: var(--accent2); }
+
+    /* FULL WIDTH CARD */
+    .card-full { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav>
+  <a href="index.html" class="nav-logo">Run<span>ML</span></a>
+  <div class="nav-links">
+    <a href="users.html" class="nav-link">Users</a>
+    <a href="index.html" class="nav-link active">ML Studio</a>
+  </div>
+  <div class="login-status">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Not logged in</span>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-tag">// machine learning</div>
+    <h1 class="page-title">ML Studio</h1>
+    <p class="page-sub">Train your polynomial regression model and run predictions.</p>
+  </div>
+
+  <!-- AUTH WALL (shown when not logged in) -->
+  <div id="authWall">
+    <div class="auth-icon">🔒</div>
+    <div class="auth-title">Login Required</div>
+    <div class="auth-sub">You must be logged in to access the ML Studio. Train models and run predictions with your personal account.</div>
+
+    <div class="inline-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="wall-username" placeholder="your username"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="wall-password" placeholder="your password"/>
+      </div>
+      <button class="btn btn-green" onclick="wallLogin()" id="wallBtn">
+        <div class="spinner" id="wallSpinner"></div>
+        <span id="wallBtnText">Sign In to Continue</span>
+      </button>
+      <div style="font-size:0.72rem; color:var(--text-muted); text-align:center;">
+        No account? <a href="users.html" style="color:var(--accent2); text-decoration:none;">Register here →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT (shown when logged in) -->
+  <div id="mainContent" style="display:none;">
+
+    <!-- USER INFO BAR -->
+    <div id="userInfoBar">
+      <div class="user-info-left">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <div>
+          <div class="user-name-display" id="userNameDisplay">—</div>
+          <div class="user-meta">Ready to train & predict</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()">Sign out</button>
+    </div>
+
+    <div class="grid-2">
+
+      <!-- TRAIN MODEL -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon blue">🧠</div>
+          <div>
+            <div class="card-title"><span class="step-badge">1</span> Train Model</div>
+            <div class="card-sub">Fit a polynomial regression</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>X Values — Training Hours</label>
+          <textarea id="train-x" placeholder="2, 3, 5, 7, 9, 12, 16, 20, 25, 30" rows="2"></textarea>
+          <div class="hint">Comma-separated numbers (e.g. 2, 3, 5, 7, 9)</div>
+        </div>
+
+        <div class="form-group">
+          <label>Y Values — Running Times</label>
+          <textarea id="train-y" placeholder="95, 85, 70, 65, 60, 55, 50, 53, 58, 70" rows="2"></textarea>
+          <div class="hint">Must match the count of X values</div>
+        </div>
+
+        <div class="form-group">
+          <label>Polynomial Degree</label>
+          <input type="number" id="train-degree" value="3" min="1" max="10"/>
+          <div class="hint">Higher degree = more complex curve. Default: 3</div>
+        </div>
+
+        <button class="btn btn-primary" onclick="trainModel()" id="trainBtn">
+          <div class="spinner" id="trainSpinner"></div>
+          <span id="trainBtnText">Train Model</span>
+        </button>
+
+        <div class="result-box" id="trainResult"></div>
+
+        <!-- DEFAULT DATA BUTTON -->
+        <div style="margin-top:0.75rem; text-align:center;">
+          <button onclick="fillDefaultData()" style="background:none; border:none; color:var(--text-muted); font-family:'DM Mono',monospace; font-size:0.7rem; cursor:pointer; text-decoration:underline;">
+            Fill with sample dataset
+          </button>
+        </div>
+      </div>
+
+      <!-- PREDICT -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon purple">🎯</div>
+          <div>
+            <div class="card-title"><span class="step-badge" style="background:#8b5cf6;">2</span> Run Prediction</div>
+            <div class="card-sub">Predict running time from hours</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Training Hours</label>
+          <input type="number" id="predict-hours" placeholder="e.g. 15" step="0.5" min="0"/>
+          <div class="hint">Enter the number of training hours to predict running time</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:0.85rem; margin-bottom:1rem;">
+          <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:0.4rem;">ℹ️ Note</div>
+          <div style="font-size:0.73rem; color:var(--text-dim); line-height:1.6;">
+            You must train your model first (Step 1) before running predictions. Each prediction uses 1 credit.
+          </div>
+        </div>
+
+        <button class="btn btn-green" onclick="runPrediction()" id="predictBtn">
+          <div class="spinner" id="predictSpinner"></div>
+          <span id="predictBtnText">Calculate Prediction</span>
+        </button>
+
+        <div class="prediction-result" id="predictionResult">
+          <div class="prediction-label">Predicted Running Time</div>
+          <div class="prediction-value" id="predictionValue">—</div>
+          <div class="prediction-unit">minutes</div>
+          <div class="prediction-remaining" id="predictionRemaining"></div>
+        </div>
+
+        <div class="result-box" id="predictError"></div>
+      </div>
+
+    </div>
+
+    <!-- INFO CARDS -->
+    <div class="grid-2">
+      <div class="card" style="border-color: rgba(34,197,94,0.15);">
+        <div class="card-header">
+          <div class="card-icon green">📊</div>
+          <span class="card-title">How It Works</span>
+        </div>
+        <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.8;">
+          <div>① Register or login to your account</div>
+          <div>② Enter training data (X and Y values)</div>
+          <div>③ Choose a polynomial degree (3 is a good start)</div>
+          <div>④ Train the model — it saves to your profile</div>
+          <div>⑤ Enter hours and get a predicted running time</div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color: rgba(245,158,11,0.15);">
+        <div class="card-header">
+          <div class="card-icon orange">⚡</div>
+          <span class="card-title">Sample Dataset</span>
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.75rem;">Classic training hours → running time dataset:</div>
+        <div style="font-family:'DM Mono',monospace; font-size:0.68rem; color:var(--text-dim); background:var(--surface2); padding:0.75rem; border-radius:8px; border:1px solid var(--border); line-height:1.7;">
+          <span style="color:var(--accent2);">X:</span> 2, 3, 5, 7, 9, 12, 16, 20, 25, 30<br/>
+          <span style="color:#4ade80;">Y:</span> 95, 85, 70, 65, 60, 55, 50, 53, 58, 70
+        </div>
+        <div style="font-size:0.68rem; color:var(--text-muted); margin-top:0.6rem;">The model learns the curve — optimal training is around 16–20 hours.</div>
+      </div>
+    </div>
+
+    <!-- ACCURACY + BUY PREDICTIONS -->
+    <div class="grid-2">
+
+      <!-- MODEL ACCURACY -->
+      <div class="card" style="border-color: rgba(139,92,246,0.15);">
+        <div class="card-header">
+          <div class="card-icon purple">📈</div>
+          <div>
+            <div class="card-title">Model Accuracy</div>
+            <div class="card-sub">R² score of your trained model</div>
+          </div>
+        </div>
+        <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.6;">
+          Check how well your model fits the training data. Train the model first, then click below.
+        </div>
+        <button class="btn btn-primary" onclick="checkAccuracy()" id="accuracyBtn"
+          style="background:rgba(139,92,246,0.2); color:#c4b5fd; border:1px solid rgba(139,92,246,0.3);">
+          <div class="spinner" id="accuracySpinner"></div>
+          <span id="accuracyBtnText">Check Accuracy</span>
+        </button>
+        <div class="result-box" id="accuracyResult" style="margin-top:0.85rem;"></div>
+      </div>
+
+      <!-- BUY PREDICTIONS -->
+      <div class="card" style="border-color: rgba(249,115,22,0.15);">
+        <div class="card-header">
+          <div class="card-icon orange">💳</div>
+          <div>
+            <div class="card-title">Buy Predictions</div>
+            <div class="card-sub">Add 10 predictions to your account</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Card Number</label>
+          <input type="text" id="card-number" placeholder="1234 5678 9012 3456" maxlength="19"
+            oninput="this.value=this.value.replace(/[^0-9 ]/g,'')"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Expiry (MM/YY)</label>
+            <input type="text" id="card-expiry" placeholder="12/27" maxlength="5"/>
+          </div>
+          <div class="form-group">
+            <label>CVV</label>
+            <input type="text" id="card-cvv" placeholder="123" maxlength="4"
+              oninput="this.value=this.value.replace(/[^0-9]/g,'')"/>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="buyPredictions()" id="buyBtn"
+          style="background:rgba(249,115,22,0.2); color:#fb923c; border:1px solid rgba(249,115,22,0.3); margin-top:0.25rem;">
+          <div class="spinner" id="buySpinner"></div>
+          <span id="buyBtnText">Purchase 3 Predictions — $1.99</span>
+        </button>
+        <div class="result-box" id="buyResult" style="margin-top:0.85rem;"></div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+  const API = 'http://127.0.0.1:8000';
+
+  // ── Floating Particles Animation ──────────────────────────────────────
+  (function () {
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, pts;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+      pts = Array.from({ length: 80 }, () => ({
+        x:  Math.random() * W,
+        y:  Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        r:  Math.random() * 2 + 1,
+      }));
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x;
+          const dy = pts[i].y - pts[j].y;
+          const d  = Math.sqrt(dx * dx + dy * dy);
+          if (d < 120) {
+            ctx.beginPath();
+            ctx.moveTo(pts[i].x, pts[i].y);
+            ctx.lineTo(pts[j].x, pts[j].y);
+            ctx.strokeStyle = `rgba(96,165,250,${0.18 * (1 - d / 120)})`;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+        }
+      }
+      pts.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(96,165,250,0.75)';
+        ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+
+    resize(); initParticles(); draw();
+    window.addEventListener('resize', () => { resize(); initParticles(); });
+  })();
+
+  // ── Helpers ──────────────────────────────────────────────────────────
+
+  function getToken() { return localStorage.getItem('token'); }
+  function getUsername() { return localStorage.getItem('username'); }
+
+  function toast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    const icons = { success: '✓', error: '✗', info: 'ℹ' };
+    el.innerHTML = `<span>${icons[type]}</span><span>${message}</span>`;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  function setLoading(btnId, spinnerId, textId, text, loading) {
+    const btn = document.getElementById(btnId);
+    const spinner = document.getElementById(spinnerId);
+    const txtEl = document.getElementById(textId);
+    btn.disabled = loading;
+    spinner.style.display = loading ? 'block' : 'none';
+    if (txtEl) txtEl.textContent = loading ? 'Please wait...' : text;
+  }
+
+  function parseCSV(str) {
+    return str.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+  }
+
+  function showResult(id, message, type) {
+    const el = document.getElementById(id);
+    el.textContent = message;
+    el.className = `result-box ${type}`;
+    el.style.display = 'block';
+  }
+
+  // ── Auth / Page State ─────────────────────────────────────────────────
+
+  function updatePageState() {
+    const token = getToken();
+    const username = getUsername();
+
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    const authWall = document.getElementById('authWall');
+    const mainContent = document.getElementById('mainContent');
+    const userInfoBar = document.getElementById('userInfoBar');
+    const userNameDisplay = document.getElementById('userNameDisplay');
+    const userAvatar = document.getElementById('userAvatar');
+
+    if (token && username) {
+      dot.className = 'status-dot online';
+      text.textContent = username;
+      authWall.style.display = 'none';
+      mainContent.style.display = 'block';
+      userInfoBar.style.display = 'flex';
+      userNameDisplay.textContent = username;
+      userAvatar.textContent = username.charAt(0).toUpperCase();
+    } else {
+      dot.className = 'status-dot offline';
+      text.textContent = 'Not logged in';
+      authWall.style.display = 'block';
+      mainContent.style.display = 'none';
+    }
+  }
+
+  async function wallLogin() {
+    const username = document.getElementById('wall-username').value.trim();
+    const password = document.getElementById('wall-password').value;
+    if (!username || !password) return toast('Please fill all fields.', 'error');
+
+    setLoading('wallBtn', 'wallSpinner', 'wallBtnText', 'Sign In to Continue', true);
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_name: username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Login failed');
+      localStorage.setItem('token', data.access_token);
+      localStorage.setItem('username', username);
+      toast(`Welcome, ${username}!`, 'success');
+      updatePageState();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setLoading('wallBtn', 'wallSpinner', 'wallBtnText', 'Sign In to Continue', false);
+    }
+  }
+
+  function signOut() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+    toast('Signed out.', 'info');
+    updatePageState();
+  }
+
+  // ── ML Functions ──────────────────────────────────────────────────────
+
+  async function trainModel() {
+    const xStr = document.getElementById('train-x').value;
+    const yStr = document.getElementById('train-y').value;
+    const degree = parseInt(document.getElementById('train-degree').value);
+
+    const xValues = parseCSV(xStr);
+    const yValues = parseCSV(yStr);
+
+    if (!xValues.length || !yValues.length) return toast('Please enter valid X and Y values.', 'error');
+    if (xValues.length !== yValues.length) return toast(`X and Y must match in length (X: ${xValues.length}, Y: ${yValues.length}).`, 'error');
+    if (xValues.length <= degree) return toast(`Need at least ${degree + 1} data points for degree ${degree}.`, 'error');
+
+    setLoading('trainBtn', 'trainSpinner', 'trainBtnText', 'Train Model', true);
+    document.getElementById('trainResult').style.display = 'none';
+
+    try {
+      const res = await fetch(`${API}/train`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getToken()}`
+        },
+        body: JSON.stringify({ x_values: xValues, y_values: yValues, degree })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Training failed');
+      const pct = data.r2_score !== undefined ? (data.r2_score * 100).toFixed(1) : null;
+      const r2Line = pct ? `\nR² Score: ${data.r2_score} (${pct}%)` : '';
+      showResult('trainResult', `✓ ${data.message}${r2Line}`, 'success');
+      toast(`Model trained! R² = ${pct}%`, 'success');
+    } catch (e) {
+      if (e.message.includes('401') || e.message.toLowerCase().includes('token')) {
+        signOut(); toast('Session expired. Please login again.', 'error');
+      } else {
+        showResult('trainResult', `✗ ${e.message}`, 'error');
+        toast(e.message, 'error');
+      }
+    } finally {
+      setLoading('trainBtn', 'trainSpinner', 'trainBtnText', 'Train Model', false);
+    }
+  }
+
+  async function runPrediction() {
+    const hours = parseFloat(document.getElementById('predict-hours').value);
+    if (isNaN(hours) || hours < 0) return toast('Please enter a valid number of hours.', 'error');
+
+    setLoading('predictBtn', 'predictSpinner', 'predictBtnText', 'Calculate Prediction', true);
+    document.getElementById('predictionResult').style.display = 'none';
+    document.getElementById('predictError').style.display = 'none';
+
+    try {
+      const res = await fetch(`${API}/predict/${hours}`, {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Prediction failed');
+
+      document.getElementById('predictionValue').textContent = data.predicted_runtime;
+      document.getElementById('predictionRemaining').textContent = `${data.remaining_predictions} prediction${data.remaining_predictions !== 1 ? 's' : ''} remaining`;
+      document.getElementById('predictionResult').style.display = 'block';
+      toast('Prediction complete!', 'success');
+
+    } catch (e) {
+      if (e.message.includes('401') || e.message.toLowerCase().includes('token')) {
+        signOut(); toast('Session expired. Please login again.', 'error');
+      } else {
+        showResult('predictError', `✗ ${e.message}`, 'error');
+        toast(e.message, 'error');
+      }
+    } finally {
+      setLoading('predictBtn', 'predictSpinner', 'predictBtnText', 'Calculate Prediction', false);
+    }
+  }
+
+  function fillDefaultData() {
+    document.getElementById('train-x').value = '2, 3, 5, 7, 9, 12, 16, 20, 25, 30';
+    document.getElementById('train-y').value = '95, 85, 70, 65, 60, 55, 50, 53, 58, 70';
+    document.getElementById('train-degree').value = '3';
+    toast('Sample dataset loaded!', 'info');
+  }
+
+  // ── Model Accuracy ────────────────────────────────────────────────────
+
+  async function checkAccuracy() {
+    setLoading('accuracyBtn', 'accuracySpinner', 'accuracyBtnText', 'Check Accuracy', true);
+    document.getElementById('accuracyResult').style.display = 'none';
+
+    try {
+      const res = await fetch(`${API}/model/accuracy`, {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Could not fetch accuracy');
+
+      const pct = (data.r2_score * 100).toFixed(1);
+      showResult('accuracyResult',
+        `R² Score: ${data.r2_score} (${pct}%) — ${data.interpretation}`,
+        'success');
+      toast(`Model accuracy: ${pct}%`, 'success');
+    } catch (e) {
+      showResult('accuracyResult', `✗ ${e.message}`, 'error');
+      toast(e.message, 'error');
+    } finally {
+      setLoading('accuracyBtn', 'accuracySpinner', 'accuracyBtnText', 'Check Accuracy', false);
+    }
+  }
+
+  // ── Buy Predictions ───────────────────────────────────────────────────
+
+  async function buyPredictions() {
+    const cardNumber = document.getElementById('card-number').value.trim();
+    const expiry    = document.getElementById('card-expiry').value.trim();
+    const cvv       = document.getElementById('card-cvv').value.trim();
+
+    if (!cardNumber || !expiry || !cvv) return toast('Please fill all card fields.', 'error');
+
+    setLoading('buyBtn', 'buySpinner', 'buyBtnText', 'Purchase 10 Predictions — $4.99', true);
+    document.getElementById('buyResult').style.display = 'none';
+
+    try {
+      const res = await fetch(`${API}/buy-predictions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${getToken()}`
+        },
+        body: JSON.stringify({ card_number: cardNumber, expiry, cvv })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Purchase failed');
+
+      showResult('buyResult',
+        `✓ ${data.message} New balance: ${data.new_balance} predictions.`,
+        'success');
+      toast('3 predictions added!', 'success');
+
+      // Clear card fields
+      document.getElementById('card-number').value = '';
+      document.getElementById('card-expiry').value = '';
+      document.getElementById('card-cvv').value = '';
+    } catch (e) {
+      showResult('buyResult', `✗ ${e.message}`, 'error');
+      toast(e.message, 'error');
+    } finally {
+      setLoading('buyBtn', 'buySpinner', 'buyBtnText', 'Purchase 10 Predictions — $4.99', false);
+    }
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !getToken()) {
+      const wallVisible = document.getElementById('authWall').style.display !== 'none';
+      if (wallVisible) wallLogin();
+    }
+  });
+
+  updatePageState();
+</script>
+</body>
+</html>

@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RunML — User Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --surface: #111520;
+      --surface2: #161c2d;
+      --border: #1e2a45;
+      --accent: #3b82f6;
+      --accent2: #60a5fa;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #particles-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem;
+      height: 64px;
+      background: rgba(10,13,20,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: var(--accent2);
+      text-decoration: none;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-logo span { color: var(--text-muted); font-weight: 400; }
+
+    .nav-links { display: flex; gap: 0.5rem; }
+
+    .nav-link {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      text-decoration: none;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .nav-link:hover { color: var(--text); border-color: var(--border); }
+    .nav-link.active { color: var(--accent2); border-color: var(--accent); background: rgba(59,130,246,0.08); }
+
+    /* LAYOUT */
+    .container {
+      position: relative; z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+
+    .page-header {
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-tag {
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .page-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    /* GRID */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: border-color 0.2s;
+    }
+
+    .card:hover { border-color: #2a3a5e; }
+
+    .card-header {
+      display: flex; align-items: center; gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-icon {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+
+    .card-icon.blue { background: rgba(59,130,246,0.15); }
+    .card-icon.green { background: rgba(34,197,94,0.12); }
+    .card-icon.red { background: rgba(239,68,68,0.12); }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* FORM */
+    .form-group { margin-bottom: 1rem; }
+
+    label {
+      display: block;
+      font-size: 0.7rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.875rem;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+    }
+
+    input::placeholder { color: var(--text-muted); }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+
+    .btn-primary:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-sm {
+      padding: 0.3rem 0.7rem;
+      font-size: 0.7rem;
+      border-radius: 6px;
+    }
+
+    .btn-edit { background: rgba(59,130,246,0.12); color: var(--accent2); border: 1px solid rgba(59,130,246,0.2); }
+    .btn-edit:hover { background: rgba(59,130,246,0.2); }
+    .btn-delete { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+    .btn-delete:hover { background: rgba(239,68,68,0.2); }
+    .btn-save { background: rgba(34,197,94,0.12); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+    .btn-save:hover { background: rgba(34,197,94,0.2); }
+    .btn-cancel { background: rgba(100,116,139,0.1); color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-cancel:hover { background: rgba(100,116,139,0.2); }
+
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* SPINNER */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* TOAST */
+    #toast-container {
+      position: fixed;
+      bottom: 1.5rem; right: 1.5rem;
+      z-index: 9999;
+      display: flex; flex-direction: column; gap: 0.5rem;
+    }
+
+    .toast {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.75rem 1.1rem;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      min-width: 260px;
+      backdrop-filter: blur(12px);
+      animation: slideIn 0.3s ease;
+      border: 1px solid;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .toast.success { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.3); color: #4ade80; }
+    .toast.error { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.3); color: #f87171; }
+    .toast.info { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.3); color: var(--accent2); }
+
+    /* USERS TABLE */
+    .users-card { margin-top: 0; }
+
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      background: rgba(59,130,246,0.1);
+      color: var(--accent2);
+      border: 1px solid rgba(59,130,246,0.2);
+    }
+
+    .users-table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    thead tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(30,42,69,0.5);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: rgba(59,130,246,0.03); }
+    tbody tr:last-child { border-bottom: none; }
+
+    td {
+      padding: 0.65rem 0.75rem;
+      color: var(--text-dim);
+      vertical-align: middle;
+    }
+
+    td.username { color: var(--text); font-weight: 500; }
+    td.email { color: var(--text-muted); font-size: 0.73rem; }
+
+    .predictions-pill {
+      display: inline-flex; align-items: center;
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 500;
+    }
+
+    .predictions-pill.high { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+    .predictions-pill.mid { background: rgba(245,158,11,0.1); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
+    .predictions-pill.low { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+
+    .actions-cell { display: flex; gap: 0.4rem; align-items: center; }
+
+    /* EDIT MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      align-items: center; justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      width: 420px;
+      max-width: 95vw;
+      animation: modalIn 0.25s ease;
+    }
+
+    @keyframes modalIn {
+      from { transform: scale(0.95) translateY(10px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      color: var(--text);
+    }
+
+    .modal-actions {
+      display: flex; gap: 0.5rem; margin-top: 1.25rem;
+    }
+
+    .modal-actions .btn { flex: 1; }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.4; }
+
+    /* LOGGED IN BADGE */
+    .login-status {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+    }
+
+    .status-dot.online { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .status-dot.offline { background: var(--text-muted); }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav>
+  <a href="index.html" class="nav-logo">Run<span>ML</span></a>
+  <div class="nav-links">
+    <a href="users.html" class="nav-link active">Users</a>
+    <a href="index.html" class="nav-link">ML Studio</a>
+  </div>
+  <div class="login-status">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Not logged in</span>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-tag">// user management</div>
+    <h1 class="page-title">Users</h1>
+    <p class="page-sub">Register, login, and manage system users.</p>
+  </div>
+
+  <div class="grid-2">
+
+    <!-- REGISTER -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon blue">👤</div>
+        <span class="card-title">Register</span>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="e.g. john_doe"/>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="john@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="min 4 characters"/>
+      </div>
+      <button class="btn btn-primary" onclick="registerUser()" id="regBtn">
+        <div class="spinner" id="regSpinner"></div>
+        <span id="regBtnText">Create Account</span>
+      </button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon green">🔑</div>
+        <span class="card-title">Login</span>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="your username"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="your password"/>
+      </div>
+
+      <div class="divider"></div>
+
+      <button class="btn btn-primary" onclick="loginUser()" id="loginBtn" style="background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.3);">
+        <div class="spinner" id="loginSpinner"></div>
+        <span id="loginBtnText">Sign In</span>
+      </button>
+
+      <button class="btn btn-primary" onclick="logoutUser()" id="logoutBtn"
+        style="margin-top:0.5rem; background: rgba(239,68,68,0.1); color:#f87171; border:1px solid rgba(239,68,68,0.2); display:none;">
+        Sign Out
+      </button>
+    </div>
+
+  </div>
+
+  <!-- USERS LIST -->
+  <div class="card users-card">
+    <div class="section-header">
+      <div class="card-header" style="margin-bottom:0;">
+        <div class="card-icon blue">📋</div>
+        <span class="card-title">All Users</span>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center;">
+        <span class="badge" id="userCount">0 users</span>
+        <button class="btn btn-sm btn-edit" onclick="loadUsers()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="users-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Predictions Left</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <div class="empty-icon">👥</div>
+                <div>No users loaded. Click Refresh.</div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit User</div>
+    <input type="hidden" id="edit-id"/>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="edit-username"/>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="edit-email"/>
+    </div>
+    <div class="form-group">
+      <label>New Password</label>
+      <input type="password" id="edit-password" placeholder="enter new password"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-save" onclick="saveUser()">
+        <div class="spinner" id="saveSpinner"></div>
+        <span id="saveBtnText">Save</span>
+      </button>
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+  const API = 'http://127.0.0.1:8000';
+
+  // ── Helpers ──────────────────────────────────────────────────────────
+
+  function getToken() { return localStorage.getItem('token'); }
+  function getUsername() { return localStorage.getItem('username'); }
+
+  function setLoading(btnId, spinnerId, textId, text, loading) {
+    const btn = document.getElementById(btnId);
+    const spinner = document.getElementById(spinnerId);
+    const txtEl = document.getElementById(textId);
+    btn.disabled = loading;
+    spinner.style.display = loading ? 'block' : 'none';
+    if (txtEl) txtEl.textContent = loading ? 'Please wait...' : text;
+  }
+
+  function toast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    const icons = { success: '✓', error: '✗', info: 'ℹ' };
+    el.innerHTML = `<span>${icons[type]}</span><span>${message}</span>`;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  function updateLoginStatus() {
+    const token = getToken();
+    const username = getUsername();
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const loginBtn = document.getElementById('loginBtn');
+
+    if (token) {
+      dot.className = 'status-dot online';
+      text.textContent = username || 'Logged in';
+      logoutBtn.style.display = 'flex';
+      loginBtn.style.display = 'none';
+    } else {
+      dot.className = 'status-dot offline';
+      text.textContent = 'Not logged in';
+      logoutBtn.style.display = 'none';
+      loginBtn.style.display = 'flex';
+    }
+  }
+
+  // ── Auth ─────────────────────────────────────────────────────────────
+
+  async function registerUser() {
+    const username = document.getElementById('reg-username').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+
+    if (!username || !email || !password) return toast('Please fill all fields.', 'error');
+
+    if (username.length < 3) return toast('Username must be at least 3 characters long.', 'error');
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email)) return toast('Invalid email format. Example: user@example.com', 'error');
+
+    if (password.length < 4) return toast('Password must be at least 4 characters long.', 'error');
+
+    setLoading('regBtn', 'regSpinner', 'regBtnText', 'Create Account', true);
+
+    try {
+      const res = await fetch(`${API}/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_name: username, email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Registration failed');
+      toast(`User "${username}" created successfully!`, 'success');
+      document.getElementById('reg-username').value = '';
+      document.getElementById('reg-email').value = '';
+      document.getElementById('reg-password').value = '';
+      loadUsers();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setLoading('regBtn', 'regSpinner', 'regBtnText', 'Create Account', false);
+    }
+  }
+
+  async function loginUser() {
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    if (!username || !password) return toast('Please fill all fields.', 'error');
+
+    setLoading('loginBtn', 'loginSpinner', 'loginBtnText', 'Sign In', true);
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_name: username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Login failed');
+      localStorage.setItem('token', data.access_token);
+      localStorage.setItem('username', username);
+      toast(`Welcome back, ${username}!`, 'success');
+      updateLoginStatus();
+      loadUsers();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setLoading('loginBtn', 'loginSpinner', 'loginBtnText', 'Sign In', false);
+    }
+  }
+
+  function logoutUser() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+    toast('Logged out.', 'info');
+    updateLoginStatus();
+    loadUsers();
+  }
+
+  // ── Users CRUD ────────────────────────────────────────────────────────
+
+  async function loadUsers() {
+    try {
+      const res = await fetch(`${API}/users`);
+      const users = await res.json();
+      renderUsers(users);
+      document.getElementById('userCount').textContent = `${users.length} user${users.length !== 1 ? 's' : ''}`;
+    } catch (e) {
+      toast('Failed to load users. Is the server running?', 'error');
+    }
+  }
+
+  function renderUsers(users) {
+    const tbody = document.getElementById('usersTableBody');
+    if (!users.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👥</div><div>No users found.</div></div></td></tr>`;
+      return;
+    }
+
+    const currentUser = getUsername();
+
+    tbody.innerHTML = users.map(u => {
+      const pred = u.remaining_prediction;
+      const pillClass = pred > 5 ? 'high' : pred > 0 ? 'mid' : 'low';
+      const date = new Date(u.created_at).toLocaleDateString();
+      const isOwnRow = u.user_name === currentUser;
+      const editBtn = isOwnRow
+        ? `<button class="btn btn-sm btn-edit" onclick="openEdit(${u.id}, '${u.user_name}', '${u.email}')">Edit</button>`
+        : '';
+      const deleteBtn = isOwnRow
+        ? `<button class="btn btn-sm btn-delete" onclick="deleteUser(${u.id}, '${u.user_name}')">Delete</button>`
+        : '';
+      return `
+        <tr>
+          <td>${u.id}</td>
+          <td class="username">${u.user_name}</td>
+          <td class="email">${u.email}</td>
+          <td><span class="predictions-pill ${pillClass}">${pred} left</span></td>
+          <td>${date}</td>
+          <td>
+            <div class="actions-cell">
+              ${editBtn}
+              ${deleteBtn}
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function openEdit(id, username, email) {
+    document.getElementById('edit-id').value = id;
+    document.getElementById('edit-username').value = username;
+    document.getElementById('edit-email').value = email;
+    document.getElementById('edit-password').value = '';
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('editModal').classList.remove('open');
+  }
+
+  async function saveUser() {
+    const id = document.getElementById('edit-id').value;
+    const username = document.getElementById('edit-username').value.trim();
+    const email = document.getElementById('edit-email').value.trim();
+    const password = document.getElementById('edit-password').value;
+
+    if (!username || !email || !password) return toast('All fields are required.', 'error');
+
+    document.getElementById('saveSpinner').style.display = 'block';
+    document.getElementById('saveBtnText').textContent = 'Saving...';
+
+    try {
+      const res = await fetch(`${API}/users/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_name: username, email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Update failed');
+      toast('User updated successfully!', 'success');
+      closeModal();
+      loadUsers();
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      document.getElementById('saveSpinner').style.display = 'none';
+      document.getElementById('saveBtnText').textContent = 'Save';
+    }
+  }
+
+  async function deleteUser(id, username) {
+    if (!confirm(`Delete user "${username}"? This cannot be undone.`)) return;
+    try {
+      const res = await fetch(`${API}/users/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Delete failed');
+      toast(`User "${username}" deleted.`, 'success');
+      loadUsers();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  updateLoginStatus();
+  loadUsers();
+
+  // ── Floating Particles Animation ──────────────────────────────────────
+  (function () {
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, pts;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+      pts = Array.from({ length: 80 }, () => ({
+        x:  Math.random() * W,
+        y:  Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        r:  Math.random() * 2 + 1,
+      }));
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x;
+          const dy = pts[i].y - pts[j].y;
+          const d  = Math.sqrt(dx * dx + dy * dy);
+          if (d < 120) {
+            ctx.beginPath();
+            ctx.moveTo(pts[i].x, pts[i].y);
+            ctx.lineTo(pts[j].x, pts[j].y);
+            ctx.strokeStyle = `rgba(96,165,250,${0.18 * (1 - d / 120)})`;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+        }
+      }
+      pts.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > H) p.vy *= -1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(96,165,250,0.75)';
+        ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+
+    resize(); initParticles(); draw();
+    window.addEventListener('resize', () => { resize(); initParticles(); });
+  })();
+</script>
+</body>
+</html>

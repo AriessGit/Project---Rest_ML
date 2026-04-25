@@ -1,0 +1,10 @@
+fastapi>=0.111.0
+uvicorn>=0.30.1
+pydantic>=2.7.4
+email-validator>=2.1.1
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0.1
+PyJWT>=2.12.0
+
+numpy
+python-dotenv
